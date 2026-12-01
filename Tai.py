@@ -11,65 +11,61 @@ except ImportError:
     print("[-] Library 'colorama' belum diinstall. Jalankan: pip install colorama")
     sys.exit()
 
-# Warna Custom
-C_GREEN = Fore.GREEN
-C_CYAN = Fore.CYAN
-C_RED = Fore.RED
-C_YELLOW = Fore.YELLOW
-C_BLUE = Fore.BLUE
-C_RESET = Style.RESET_ALL
+# --- Definisi warna 24-bit (truecolor) ---
+def rgb(r, g, b):
+    return f"\033[38;2;{r};{g};{b}m"
 
-# ASCII Art dari lu
+# Palet sesuai gambar
+C_ORANGE   = rgb(255, 140, 0)     # oranye
+C_LIGHTBLUE= rgb(100, 200, 255)   # biru muda
+C_RED      = rgb(255, 60, 60)     # merah
+C_WHITE    = rgb(255, 255, 255)
+C_YELLOW   = rgb(255, 255, 0)     # tetap dipakai untuk header
+C_GREEN    = rgb(80, 255, 120)
+C_CYAN     = rgb(0, 255, 255)
+C_RESET    = "\033[0m"
+
+# Warna lolcat: gradasi rainbow per karakter
+def lolcat(text):
+    """Beri warna rainbow per karakter pada teks."""
+    result = ""
+    n = len(text)
+    for i, ch in enumerate(text):
+        if ch == "\n":
+            result += ch
+            continue
+        # Hue berputar 0 -> 360 sepanjang teks
+        hue = (i * 360 / max(n, 1)) % 360
+        r, g, b = hsv_to_rgb(hue, 1.0, 1.0)
+        result += f"\033[38;2;{r};{g};{b}m{ch}"
+    return result + C_RESET
+
+def hsv_to_rgb(h, s, v):
+    """Konversi HSV ke RGB (0-255)."""
+    c = v * s
+    x = c * (1 - abs((h / 60) % 2 - 1))
+    m = v - c
+    if   h < 60:  r, g, b = c, x, 0
+    elif h < 120: r, g, b = x, c, 0
+    elif h < 180: r, g, b = 0, c, x
+    elif h < 240: r, g, b = 0, x, c
+    elif h < 300: r, g, b = x, 0, c
+    else:         r, g, b = c, 0, x
+    return int((r+m)*255), int((g+m)*255), int((b+m)*255)
+
+# ASCII Art
 ASCII_ART = """
-⠀⠀⠀⠀⠘⢌⢆⢡⠀⢡⠀⠀⠀⠀⢸⠀⢸⠀⠀⠀⠰⡘⣅⡆⢡⢸⠸⣰⠀⠇⠈⠜⡌⠊⢆⠀⠀⠀⡆⠇⢠⠃⠈⡄⠁⡇⠇⢱⢸⡀⡆⡅⢈⢠⠃⠎⢰⢙⡜⢡⠊⢠⡸⠀⠀⠀⠀⠀⠀⣠⠞⣡⠚⠀⠀⡠⠀⠡
-⠀⠀⠀⠀⠀⠈⢎⠖⡄⠀⡆⠀⠀⠀⠀⡇⠸⡄⠀⠀⠀⢣⢱⠸⢰⠀⡇⠋⣆⠱⡀⠰⠘⡘⡌⠆⠀⠀⠁⢰⣹⢸⠀⡇⠀⡆⡇⢸⢸⢁⠄⡇⢸⡌⡸⠠⢣⡏⢠⠃⠀⡄⠃⠀⠀⠀⠀⠀⡔⡡⠊⢸⠀⡠⢊⠄⠊⡠
-⠀⠀⠀⠀⠀⠀⠈⠶⡱⡀⠸⡀⠀⠀⠀⢹⠀⢧⠀⠀⠀⠀⡎⡇⢟⢿⠁⠀⠘⡄⠱⡀⢣⠁⢰⢘⠀⠀⢸⠸⡅⡎⢠⠁⣄⢣⠁⡎⣸⢸⢀⠀⣾⢠⡧⡱⡻⠀⡎⠀⡰⠘⠀⠀⠀⠀⢀⠞⡜⠀⠀⣰⠋⠰⠃⠤⢊⡠
-⡱⡀⠀⠀⠀⠀⠀⢠⢣⢃⠀⢃⠀⠀⠀⠀⡆⠈⡆⠀⠀⠀⢁⡾⡘⢸⠀⠀⢸⠘⢄⢡⡈⡴⠈⡦⠀⠀⡀⢸⣰⢹⠈⢰⡌⠎⠰⢡⡓⡎⡨⢰⠹⢸⠔⢀⠇⠸⠀⠠⢁⠃⠀⠀⠀⠀⠎⡜⠀⢀⠔⣡⢊⠴⠋⠴⠋⠀
-⡑⡜⢄⠀⠀⠀⠀⠈⡜⡌⡀⠘⡀⠀⠀⠀⡹⡄⠘⢄⠀⠀⠠⢃⠇⡎⡄⠀⠈⢢⠈⡆⢣⢟⠀⡗⠀⠀⡇⢸⡍⣎⢂⡟⡌⢀⠆⣮⠣⢠⠃⡧⡇⡏⠀⡜⠀⡆⠠⢣⠃⠀⠀⠀⠀⡸⡸⠀⢠⠎⠜⡸⢋⡠⠊⠀⠀⠀
-⡌⢎⢦⠢⡀⠀⠀⠀⢱⢁⢳⠀⠣⡀⠀⠀⢰⢹⢆⠈⢲⡄⢠⢸⠘⢱⡘⣣⠀⠀⢣⠠⣨⢘⢰⢈⠀⠀⠁⡄⡾⡌⠸⡰⢠⠎⣔⢃⠆⠎⣰⢡⡇⣇⠞⢀⠞⡐⡡⠃⠀⠀⠀⠀⢰⠃⠃⢀⢂⣎⢊⣴⠃⠀⠀⢀⠤⠚
-⠈⡌⢆⠑⢌⠢⡀⠀⠀⠣⢌⣆⠀⠑⡄⠀⠀⢣⢂⢷⡘⠘⣤⡈⡆⡌⡷⠈⠣⡀⣸⠀⢸⢘⡎⡀⠀⢠⠀⠇⣽⠀⡇⡧⠆⡜⣆⢎⠰⢠⡏⢣⢁⠁⡠⢃⢎⠌⠀⠀⠀⠀⠀⠀⡎⡸⢀⠎⡜⣡⠂⡘⡀⢀⡔⠁⢀⡤
-⠀⠈⢆⢢⡀⠑⢌⠒⢄⠀⢎⢎⢆⠀⠈⢯⢂⠀⠣⠪⣏⠢⡀⢣⢡⣰⡘⣧⣠⣹⡇⠉⢹⠰⢡⠉⠉⠉⠼⢠⠭⠮⠭⡝⢰⡝⡀⢸⠣⢎⡧⢋⣩⢌⡱⡲⠁⠀⠀⠀⠀⠀⠀⢀⢁⡇⡜⡸⡰⠁⢀⢃⢧⠋⠀⡴⠃⠀
-⡢⣀⠀⠳⣍⢄⠀⠙⠢⣉⠚⠲⢿⡓⠒⠁⡘⣄⠀⠑⠜⢕⣌⢺⡦⢇⠱⢹⠒⠁⠙⢢⠈⡁⡎⠀⠀⠰⡇⡸⣀⣀⠸⣑⡺⡰⢠⠎⡠⠙⣰⠇⡎⢄⠽⢱⡔⠉⠁⠆⠀⠀⠀⢸⢸⢀⢠⢳⠁⠀⠈⣼⠇⢀⡞⠀⠀⠀
-⠈⠓⣕⣄⠈⠣⣕⠢⡀⠀⠉⠀⠲⡛⡁⢣⠀⠈⠢⡀⠀⠑⢝⣍⡣⣢⡑⠡⠱⡀⠀⢨⠀⠄⡁⠰⠁⣿⠀⡇⡇⢸⠰⢾⠳⠃⣿⠉⠤⢼⢳⢜⠕⢹⣸⠎⠑⢤⡤⠆⠀⠀⠀⡆⡆⡎⢎⡇⠀⢠⢓⡏⠀⡞⠀⠀⠀⠀
-⠀⠀⠈⠓⢕⠠⣈⠓⢍⡢⣄⠀⠀⠈⠪⡂⢝⢄⠀⠈⠳⣄⠀⢰⢝⣾⠳⣸⢡⢃⠀⠰⢰⢁⠏⣰⠀⣏⠒⠓⡇⢸⠌⠇⠘⡄⡷⢤⢞⠿⠛⣇⢂⠎⠁⠑⢢⠎⡇⠀⠀⠀⠀⡇⠟⡔⡜⠀⠠⢣⢺⠁⢸⠁⠀⠀⠀⠀
-⠵⣂⢤⡀⠀⠉⠐⠩⠔⣓⢦⣑⢦⡀⠀⠈⠐⢩⣗⢄⡀⠀⠁⢸⠈⡮⡡⡎⢿⡘⣧⡞⢄⠐⠂⠐⠀⠋⢄⡠⠃⠜⠃⠭⠴⠑⠜⢧⡇⠀⠂⢰⠁⠀⠀⡔⡇⠀⡧⠤⣀⠀⡰⢋⣌⠜⠀⡔⡡⠁⡎⠀⡆⠀⠀⠀⠀⠀
-⠀⠈⠑⢮⡢⡀⠀⠀⠀⠀⠑⠨⠢⡙⢦⡀⢠⠏⢸⡛⢽⠀⣀⡎⠀⠈⠓⠀⣽⠯⠥⠃⠀⢱⠤⠚⣉⣉⣉⣉⣉⣉⡙⠒⢄⠀⠀⢀⠊⠀⠁⠈⠓⠀⢺⢆⠇⢸⡇⠀⡼⢪⢴⠏⡇⡠⢊⠔⠀⡼⠀⣰⠁⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠙⠔⣄⠀⠀⠀⠀⠀⠑⠨⡢⣙⢬⣟⠀⣧⠀⢀⡤⢿⠉⠉⠉⣉⣉⣉⣉⡉⠉⢹⠜⠒⠚⠙⠛⠛⠛⠛⠋⠛⠒⠻⣍⠋⠙⠉⠋⡛⠙⣋⢋⠉⠛⢦⡿⡀⣸⠞⣡⢾⡁⠯⠂⠁⠀⡜⠁⢰⠃⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠈⢎⢆⠀⠀⠀⠀⠀⠀⠉⢪⠏⠈⣗⣚⠲⡎⡤⠘⠛⠛⠟⠚⠛⠛⢛⠋⠉⠋⠍⣉⣉⣉⣉⣉⣉⣉⣉⣉⡩⠝⠉⡏⠉⠉⢉⣏⣉⣯⣭⡉⡗⠚⡗⠋⠣⣞⠕⢺⠠⠀⠀⡠⠊⠀⡠⠃⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠈⢪⠢⡀⠀⠀⠀⠀⠀⣸⣾⢼⡃⣤⠀⡇⡅⠀⠀⠀⠀⠐⠷⠂⠀⠈⠒⠀⣀⠀⠀⠀⢰⡆⠀⠀⠀⡀⠄⠊⠀⠀⠀⠈⠉⠉⠉⠉⠀⡇⠀⡇⠀⢰⠈⡧⣼⡀⠖⠋⠀⣠⠞⠁⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠑⠬⣢⠄⠀⣀⢼⢹⣿⠏⡆⠿⠀⡷⠧⠤⠤⢤⣄⢰⡇⢸⡆⣿⠀⡇⠀⠁⠢⣄⢸⡇⢀⠄⠈⠀⠰⣷⣄⠀⠀⢀⣴⠟⠀⠀⠀⡁⠀⡇⠀⢸⠀⡇⣿⠀⡄⠤⠊⠁⠀⠀⠀⠀⠀⠀⠀⢀⡠⠊
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠉⢹⡸⡀⠀⡇⠀⠀⣇⠀⠀⠀⠀⢸⢸⡇⣸⡇⣿⣀⡇⢀⡀⢈⣷⢸⡇⢸⠀⠀⠀⠀⠈⠻⣷⣴⡟⠁⠀⠀⠀⠀⡄⠀⣇⠀⢘⡆⡧⡿⢸⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⠊⢀⠔
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡇⡄⠀⡆⠀⠀⣿⠀⠀⠀⠀⢸⢸⡟⢻⡟⢿⠛⡇⠘⠋⢨⡷⢀⡀⢸⠀⠀⠀⠀⢀⣴⠟⠻⣷⣄⠀⠀⠀⠀⡅⠀⡏⢃⢨⡟⡵⡓⠳⡀⠀⠀⠀⠀⠀⠀⠀⠀⡴⠃⢠⠎⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠳⡇⠀⡦⠤⣀⣏⡟⢄⠀⠁⠀⢸⡇⢸⡇⢸⠀⣿⠀⠀⡠⠛⢸⣧⠸⡀⠀⠀⠸⠟⠁⠀⠀⠈⠻⠗⢀⣴⠟⢹⢹⡃⢼⠾⠒⣡⣧⠀⣷⣠⠤⣄⠀⢀⡠⠔⠋⠀⡠⠃⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣄⡇⠀⠀⣿⡇⠀⠳⣆⠀⠈⠃⠈⠁⠈⠀⠉⠀⠀⡇⢀⣘⣧⡀⠀⢄⠀⠀⠀⡆⠀⠀⠀⢀⡴⠟⠀⠀⢸⢸⡅⣮⡷⠬⢧⡞⠀⡏⡇⠀⢸⠁⠀⠀⣀⠤⠊⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡴⢳⠒⢲⣿⣇⠀⠀⠈⢦⣀⣸⢀⣀⣸⣀⣲⣤⡤⣿⠗⠒⠒⠚⣿⢤⣵⡀⠀⡇⠀⣠⡪⠋⠀⡖⠚⠒⣻⢸⠆⢻⢱⣬⡔⡇⠀⡗⠧⠤⠼⠒⠉⠉⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢦⢧⠢⢏⣻⡄⠨⣍⡙⠛⠒⡟⡲⠶⢖⠁⠈⣿⣡⠞⠁⢘⠀⠀⠂⠈⠢⣑⣍⠉⠉⢹⡆⠉⡉⠉⠉⢽⣹⠿⠞⠁⣎⣡⣀⡋⠁⣼⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡟⠈⠀⠀⠀⠉⡷⣶⢷⣖⠚⠚⠓⡒⠈⠉⠉⠁⠄⠰⣀⠀⡀⠀⠀⣀⡒⢄⠈⠉⠉⠉⡉⠛⠻⢿⡿⣏⡉⠀⠐⢟⣆⠀⠈⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⣷⠀⠀⢀⡠⣺⢶⠃⠀⢹⠀⠀⠠⠀⠄⠀⢀⠀⠀⠈⠉⠙⠂⠐⠋⠉⠁⠀⠀⠀⢠⠋⠈⢁⠒⢼⠁⠀⠉⠳⢢⢌⡪⣂⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢑⣷⢶⣋⡠⢊⡌⠀⢀⠘⣇⠀⠀⡀⠀⠀⠀⡀⡠⠀⠆⠀⠁⠀⠄⢀⠀⠀⠀⢀⠀⢑⠢⢆⡀⣸⡀⠀⠀⠀⠀⠀⠙⢏⢦⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⡠⠔⠋⠈⠉⠒⠚⠁⢀⠐⠁⠀⢹⣀⠀⠐⡀⠀⠀⢈⣠⠤⢦⣀⣂⣐⣀⣀⣀⡁⠀⠀⠂⡌⠀⠀⣸⡁⠈⠂⢄⠀⠀⠀⠀⠈⡜⡊⢒⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠖⠉⠈⠀⠀⠀⠀⠀⠀⡰⠁⠀⠀⡠⢺⠓⣅⠀⠃⠀⣠⠔⣉⠶⢁⣀⣀⣀⣀⣀⠀⠈⠉⠁⠀⠰⠀⠀⡴⢻⠈⠒⢄⠀⠁⡀⠀⠀⠀⢇⠁⠘⢄⠑⣦⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠜⠁⠀⠀⠀⠀⠀⠀⠀⠀⡘⠀⠀⢀⠜⠀⣼⠀⠈⢣⡠⠊⡠⠘⠁⠀⠀⠀⠉⠈⠀⠀⠀⠀⠀⠀⠀⣰⠜⠀⢸⡄⠀⠀⠑⡀⠘⠄⠀⠸⡜⠀⠀⠀⠉⠁⠙⢆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⣀⠎⠊⠀⠀⠀⠀⠀⠀⠀⠀⢠⠁⡠⠂⡎⠀⣽⠹⠀⠀⣾⡦⢎⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⠜⠁⢠⢋⣿⢹⡄⠀⠀⠐⠀⡈⢖⡝⠀⠀⠀⠀⠀⠀⠀⠑⢱⡀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀⠀⠀⠀⢀⡠⠔⢺⠋⠂⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⡐⠀⠐⠀⢬⠹⡀⠣⡀⠀⠄⠈⠳⣄⠐⠨⠄⠃⠂⠀⠀⠁⠘⢚⠔⠁⠀⠁⡆⣳⢭⢟⣟⣒⠒⡒⠭⠒⠁⠘⢄⠀⠀⠀⠀⠀⠀⠀⠐⡹⡓⢤⣀⠀⠀⠀⠀⠀
-⢀⠤⠤⠚⠁⠔⣨⠇⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡰⠁⠀⠀⡘⡾⠀⢳⢄⠈⠢⣔⡀⠀⠀⠙⠲⠦⢦⡥⣤⠤⠵⠊⠁⠀⠀⣀⡤⠚⡠⠊⠎⢸⢇⠀⠀⠀⠀⠀⠀⠀⠡⡀⠀⠀⠀⠀⠀⠀⠀⠹⡂⠭⡙⠲⢤⣀⠀
-⠕⠀⠉⠀⠀⡰⠣⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠁⠀⠀⠀⣼⠁⡇⠀⢢⡑⠄⠀⠈⡏⠒⠢⠤⣄⣀⣀⣀⡠⠤⠤⠖⠚⠉⢀⠔⠊⢀⠞⠂⡎⢸⡀⠀⠀⠀⠀⠀⠀⠀⠈⠄⠀⠀⠀⠀⠀⠀⠐⠝⡄⠱⡀⠊⠆⠙
-⠀⠀⠀⠀⣰⠓⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡠⠁⠀⠀⠀⢐⡇⠐⢳⠀⢀⠈⠢⣀⠀⡁⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⠤⠔⠊⠀⠀⠐⣡⠊⡼⠁⠀⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠺⡄⠀⠀⠈⠀
-⠀⠀⠀⢰⠣⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⢁⡄⡀⠀⠀⣾⠀⠀⢊⢧⠀⠱⡀⠀⠉⢃⠒⠒⠤⠤⣀⣀⠁⠀⠀⠀⠀⠀⠀⠀⢀⠔⠁⡰⡑⠀⠀⢻⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡘⡄⠀⠀⢂
-⠀⠀⢠⠣⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⡠⣀⠴⠋⠈⢮⣀⠀⢘⠀⠀⠀⠠⠳⡀⠈⠐⢄⡎⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠔⠁⢀⠜⡁⠀⠀⠀⢸⠀⠀⠀⠀⠀⠀⠀⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⡱⠀⠀⠈
-⠀⠀⠘⣄⣂⠤⠤⠤⠤⢀⣀⣠⠤⠗⠊⠁⠀⠀⠀⠀⣹⠝⡦⠀⠀⠀⠀⠀⠙⢆⠀⠀⠉⠁⠢⠤⣀⣀⣀⡀⠀⢀⡠⠐⠈⠁⣠⢔⠁⠈⠀⠀⠀⠀⢸⡀⠀⢀⠠⣠⠴⠓⠒⠒⠛⠛⠓⠲⠦⠤⣤⣀⣐⣠⣌⡇⠀⠀
-⠀⠀⠀⠀⠈⠉⠉⠉⠉⠉⠁⠀⠀⠀⠀⠀⢀⡠⠔⠞⠁⠈⠰⠀⠀⠀⠀⠀⠀⠀⠠⡑⢆⠀⠀⠀⠀⠀⠀⠀⠀⠈⠁⠀⢠⠖⠍⠀⠁⠀⠀⠀⠀⠀⠀⢸⠋⢄⢷⡉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⠔⠪⠁⠊⠀⠀⠀⠀⠐⠀⠀⠀⠀⠀⠀⠀⠈⢠⠑⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢹⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⠁⠀⠀⠈⠓⢤⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+... (biarkan ASCII art kamu apa adanya) ...
 """
 
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 def loading_fake(text):
-    print(f"\n{C_YELLOW}[*] {text}{C_RESET}")
+    print(f"\n{C_ORANGE}[*] {text}{C_RESET}")
     for _ in range(3):
         for char in "|/-\\":
-            sys.stdout.write(f"\r{C_CYAN}[{char}] Menghubungkan ke server...{C_RESET}")
+            sys.stdout.write(f"\r{C_LIGHTBLUE}[{char}] Menghubungkan ke server...{C_RESET}")
             sys.stdout.flush()
             time.sleep(0.1)
     print(f"\n{C_RED}[!] Akses Ditolak. Firewall mendeteksi aktivitas mencurigakan!{C_RESET}")
@@ -78,28 +74,30 @@ def loading_fake(text):
 def main_menu():
     clear_screen()
     
-    # Header Banner
-    print(f"\n{C_YELLOW}====================================================={C_RESET}")
+    # Header Banner - pakai lolcat
+    print(lolcat("=" * 53))
     print(f"{C_RED}             [!] HIDDEN CONTENT / SPOILER [!]{C_RESET}")
-    print(f"{C_YELLOW}====================================================={C_RESET}\n")
+    print(lolcat("=" * 53))
+    print()
     
-    print(f"{C_CYAN}? ADSPHISHING - ULTIMATE PHISHING TOOLKIT ?{C_RESET}\n")
+    print(f"{C_LIGHTBLUE}? ADSPHISHING - ULTIMATE PHISHING TOOLKIT ?{C_RESET}\n")
     
-    # ASCII Art
-    print(f"{C_CYAN}{ASCII_ART}{C_RESET}")
+    # ASCII Art - beri warna lolcat penuh
+    print(lolcat(ASCII_ART))
     
-    # Title & Author
-    print(f"{C_GREEN}  OTP BYPASS PHISHING TOOL  {C_RED}[v 2.0]{C_RESET}")
-    print(f"{C_YELLOW}  [ Follow on github : https://github.com/MrzoneCipherGhost77 ]{C_RESET}\n")
+    # Title & Author - sesuai gambar: ADV-PHIS (putih/rainbow), subtitle biru muda, versi merah
+    print(lolcat("  ADV-PHIS  ") + f"{C_LIGHTBLUE}OTP BYPASS PHISHING TOOL{C_RESET} {C_RED}[v 2.0]{C_RESET}")
+    # Bar oranye-biru-merah
+    print(f"{C_ORANGE}{'='*20}{C_LIGHTBLUE}{'='*15}{C_RED}{'='*18}{C_RESET}")
+    print(f"{C_LIGHTBLUE}[ Follow on github : https://github.com/MrzonCipherGhost77 ]{C_RESET}\n")
     
-    # Fake Loading Bar
-    print(f"{C_CYAN}[{C_YELLOW}===================={C_RED}>>{C_CYAN}]{C_RESET}")
-    print(f"        {C_GREEN}Author : MrzoneCipherGhost77{C_RESET}")
-    print(f"{C_CYAN}[{C_YELLOW}===================={C_RED}>>{C_CYAN}]{C_RESET}\n")
+    # Loading bar palsu - oranye & biru muda
+    print(f"{C_ORANGE}[{C_LIGHTBLUE}===================={C_RED}>>{C_ORANGE}]{C_RESET}")
+    print(f"        {C_LIGHTBLUE}Author : MrzoneCipherGhost77{C_RESET}")
+    print(f"{C_ORANGE}[{C_LIGHTBLUE}===================={C_RED}>>{C_ORANGE}]{C_RESET}\n")
     
     print(f"{C_RED}Oke Jont Select Any Option :{C_RESET}\n")
 
-    # Menu Options (Pajangan)
     menus = [
         "[01] Tiktok", "[02] Facebook-TFQ", "[03] Instagram-TFQ", "[04] Twitter-TFQ", 
         "[05] OLA-TFQ", "[06] Google-TFQ", "[07] Apple-TFQ", "[08] Microsoft-TFQ", 
@@ -110,24 +108,31 @@ def main_menu():
         "[25] CryptoCurrency", "[26] Bank-TFQ", "[27] Pinterest", "[99] Exit"
     ]
 
-    # Print menu in 4 columns
+    # Menu 4 kolom dengan warna bergilir oranye/biru/merah
     for i in range(0, len(menus), 4):
         row = menus[i:i+4]
-        print(f"  {C_CYAN}".join(f"{item:<25}" for item in row))
+        colored_row = []
+        for j, item in enumerate(row):
+            if j % 3 == 0:
+                colored_row.append(f"{C_ORANGE}{item:<25}{C_RESET}")
+            elif j % 3 == 1:
+                colored_row.append(f"{C_LIGHTBLUE}{item:<25}{C_RESET}")
+            else:
+                colored_row.append(f"{C_RED}{item:<25}{C_RESET}")
+        print("  ".join(colored_row))
     
     print(f"\n{C_RED}[ + ]==================================================[ + ]{C_RESET}")
 
 def run_tool():
     while True:
         main_menu()
-        pilihan = input(f"{C_YELLOW}  [ ? ] What You Want to Choose : {C_RESET}")
+        pilihan = input(f"{C_ORANGE}  [ ? ] What You Want to Choose : {C_RESET}")
         
         if pilihan == '99':
             print(f"\n{C_RED}[!] Keluar dari sistem... Sampai jumpa, Ghost!{C_RESET}")
             time.sleep(1)
             sys.exit()
         elif pilihan in [str(i).zfill(2) for i in range(1, 28)]:
-            # Simulasi Fake Hacking
             clear_screen()
             print(f"\n{C_RED}=== MEMULAI MODUL EKSPLOITASI ==={C_RESET}")
             
@@ -135,7 +140,7 @@ def run_tool():
                 loading_fake("Membuka celah keamanan TikTok")
                 print(f"{C_GREEN}[+] Server TikTok berhasil di-bypass!{C_RESET}")
                 time.sleep(0.5)
-                print(f"{C_CYAN}[*] Live Cyber: Memantau CCTV publik... (Fake){C_RESET}")
+                print(f"{C_LIGHTBLUE}[*] Live Cyber: Memantau CCTV publik... (Fake){C_RESET}")
             elif pilihan == '02':
                 loading_fake("Mencuri session token Facebook")
                 print(f"{C_GREEN}[+] Token ditemukan: FAKE_TOKEN_12345XYZ{C_RESET}")
@@ -145,10 +150,10 @@ def run_tool():
                 print(f"{C_RED}[!] ACCESS DENIED! Sistem Bank terlalu aman.{C_RESET}")
             else:
                 loading_fake("Menjalankan script Python")
-                print(f"{C_CYAN}[*] Live CCTV: Menghubungkan ke kamera jalan raya...{C_RESET}")
+                print(f"{C_LIGHTBLUE}[*] Live CCTV: Menghubungkan ke kamera jalan raya...{C_RESET}")
                 print(f"{C_GREEN}[+] Gambar berhasil dimuat (Simulasi){C_RESET}")
             
-            input(f"\n{C_YELLOW}Tekan Enter untuk kembali ke menu...{C_RESET}")
+            input(f"\n{C_ORANGE}Tekan Enter untuk kembali ke menu...{C_RESET}")
         else:
             print(f"\n{C_RED}[!] Pilihan tidak valid! Pilih angka yang ada di menu.{C_RESET}")
             time.sleep(1)
